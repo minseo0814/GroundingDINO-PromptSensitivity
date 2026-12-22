@@ -4,15 +4,39 @@
 
 **Open-vocabulary object detection** · Swin-T OGC · PyTorch · Google Colab T4
 
-On the same street photograph, GroundingDINO returned **six boxes for `car.` and none for `vehicle.`**. This study tracks what changes when a prompt is reworded, including the scores that disappear below the detection cutoff.
+**One prompt, two streets.** With `bus. person.`, Grounding DINO returned twelve boxes in the London example and one in Seoul. In the second photo, the bus occupies a small part of the frame behind the bicycle. The single retained box scored higher than the London average.
 
-![Number of retained boxes for four prompts](docs/assets/wording.svg)
+[![Published experiment figure showing a close London bus and a distant bus on a Seoul street](docs/assets/bus-scenes.jpg)](docs/assets/bus-scenes.jpg)
+
+| Scene | Retained boxes | Mean score |
+|:---|---:|---:|
+| London · COCO val2017 | 12 | 0.559 |
+| Seoul · self-captured | 1 | 0.806 |
+
+Changing the scene changes the objects, their scale and the background. To isolate the effect of wording, I held the photograph fixed in the next experiment.
 
 [Notebook](notebooks/groundingdino_prompt_sensitivity.ipynb) · [Score analysis](#score-analysis) · [Threshold sweep](#threshold-sweep) · [Failure cases](#failure-cases) · [Run the experiments](#run-the-experiments)
 
 The study covers nine self-captured photographs and three selected COCO val2017 examples. The charts redraw recorded results. A box count measures the detector's output. Without matching those boxes to annotations, we cannot infer precision, recall or the number of unique objects.
 
+## Same street, four prompts
+
+[![Four outputs from the same photograph of a bus and bicycle](docs/assets/bus-prompts.jpg)](docs/assets/bus-prompts.jpg)
+
+| Left to right | Prompt | Boxes | Mean score |
+|:---|:---|---:|---:|
+| 1 | `bus. bicycle.` | 2 | 0.768 |
+| 2 | `bus and bicycle` | 4 | 0.384 |
+| 3 | `a blue bus on the road` | 1 | 0.873 |
+| 4 | `a green bicycle parked on the sidewalk` | 1 | 0.923 |
+
+Switching from periods to “and” doubled the box count and halved the mean score. The final two prompts each ask for only one object type. Their higher scores cannot establish better coverage. Select any photo panel to inspect the original figure at full resolution.
+
 ## Experiment design
+
+On the same street photograph, GroundingDINO returned **six boxes for `car.` and none for `vehicle.`**. This study tracks what changes when a prompt is reworded, including the scores that disappear below the detection cutoff.
+
+![Number of retained boxes for four prompts](docs/assets/wording.svg)
 
 The computer vision assignment called for applying a published method to self-captured images in Colab and analyzing failure cases against public examples. This project chose [Grounding DINO (Liu et al., ECCV 2024)](https://arxiv.org/abs/2303.05499) because its categories can be changed through text while keeping the image and weights fixed.
 
@@ -105,17 +129,6 @@ The retained mean rose from **0.227 at 0.10** to **0.541 at 0.35** as lower scor
 
 ## Failure cases
 
-### Prompt format · Scene 04
-
-| Caption | Boxes | Mean retained score |
-|:---|---:|---:|
-| `bus. bicycle.` | 2 | 0.768 |
-| `bus and bicycle` | 4 | 0.384 |
-| `a blue bus on the road` | 1 | 0.873 |
-| `a green bicycle parked on the sidewalk` | 1 | 0.923 |
-
-Each of the last two prompts requests a single kind of object and adds attributes. It changes the target as well as the phrasing. The highest mean score therefore cannot establish that referring expressions are generally more accurate. [See the original overlays](docs/assets/prompt-format.jpg).
-
 ### Does the model respect the words that qualify a category?
 
 | Test · slide 8 | First caption · boxes / mean | Second caption · boxes / mean |
@@ -141,6 +154,10 @@ Slide 9 includes the full table from experiment 30. The last two colors were abs
 The white-car result alone looks convincing. The absent colors expose a second question. Can the detector reject a plausible object when the requested attribute is missing? A useful next test is to match each returned box to a car with a verified color and count attribute errors separately from localization errors.
 
 ### A false positive in the sky · Scene 06
+
+[![Sky photograph with zero car, person and cat boxes and one false airplane detection](docs/assets/sky-prompts.jpg)](docs/assets/sky-prompts.jpg)
+
+**Read from left to right.** The first three prompts (`car.`, `person.`, `cat.`) returned zero boxes. In the last panel, look for the small red mark beside the diagonal wire above the building. The frame contains no airplane.
 
 Experiment 22 converts normalized centers and dimensions to pixels. The report places an `airplane.` box where a wire meets a building corner. Masking that area and an unrelated control area would help test the geometric explanation. The report gives **0.345** (p. 2) and the manual summary **0.280**. Both clear 0.25. Only the first clears 0.30, so the evidence cannot establish that 0.30 fixes this error. [Sky and street examples](docs/assets/hallucination-and-local-objects.jpg).
 
@@ -178,7 +195,7 @@ The submission includes a two-page report, a slide deck and a Colab notebook. Sl
 
 - The submitted notebook preserves an early `BertModel.get_head_mask` attribute error. A later setup cell pins `transformers==4.35.2` and provides a restart path. The saved outputs do not verify which change resolved the error.
 
-- The archived inputs are private and notebook outputs are cleared. Original figures are linked for inspection. The reported values are historical observations, not a fresh GPU run.
+- The photo panels above are figures from slides 11, 7 and 10. The full-resolution source photographs remain private and notebook outputs are cleared. Original figures are linked for inspection. The reported values are historical observations, not a fresh GPU run.
 - The report (Table 1) and slide 5 list 0.900 for `white car.` while both notebook summaries list 0.650. The separate color test used a lower cutoff. Only the consistent count is plotted. The threshold chart is transcribed from the original figure.
 - The notebook reports a zero placeholder when no boxes survive. A mean over an empty set is undefined.
 - Keep private images and credentials out of version control. Revoke any previously exposed token. See [security guidance](SECURITY.md).
